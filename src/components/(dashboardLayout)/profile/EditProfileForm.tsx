@@ -62,7 +62,11 @@ const EditProfileForm = ({ adminData }: { adminData: {
           phone: adminData.phone || "",
         }}
       >
-        <Form.Item label="User Name" name="name">
+        <Form.Item
+          label="User Name"
+          name="name"
+          rules={[{ required: true, whitespace: true, message: "Please enter your name" }]}
+        >
           <Input size="large" />
         </Form.Item>
 
