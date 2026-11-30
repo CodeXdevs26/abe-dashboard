@@ -24,15 +24,12 @@ const PrivacyPolicyEditor = () => {
   }, [settingsData]);
 
   const handleSave = async () => {
+    if (!value || value === "<p><br></p>") {
+      message.error("Content cannot be empty");
+      return;
+    }
     try {
-      await updateSettings({
-        terms_conditions: settingsData?.data?.[0]?.terms_conditions || "",
-        privacy_policy: value,
-        about_us: settingsData?.data?.[0]?.about_us || "",
-        broker_monthly_subscription_fee: settingsData?.data?.[0]?.broker_monthly_subscription_fee || 49,
-        rider_monthly_subscription_fee: settingsData?.data?.[0]?.rider_monthly_subscription_fee || 49,
-        vendor_monthly_subscription_fee: settingsData?.data?.[0]?.vendor_monthly_subscription_fee || 49,
-      }).unwrap();
+      await updateSettings({ privacy_policy: value }).unwrap();
       message.success("Privacy policy saved successfully!");
     } catch (error) {
       message.error("Failed to save privacy policy");

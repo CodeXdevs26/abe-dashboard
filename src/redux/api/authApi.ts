@@ -56,27 +56,12 @@ const authApi = baseApi.injectEndpoints({
       }),
       providesTags: ["user"],
     }),
-    getSingleUser: builder.query({
-      query: ({ id, params }) => ({
-        url: `/auth/users/${id}`,
-        method: "GET",
-        params: params,
-      }),
-      providesTags: ["user"],
-    }),
     getSingleUserByAuthId: builder.query({
       query: (authId) => ({
         url: `/auth/get-single-user/${authId}`,
         method: "GET",
       }),
       providesTags: ["user"],
-    }),
-    approveUser: builder.mutation({
-      query: (id) => ({
-        url: `/auth/approve/${id}`,
-        method: "PATCH",
-      }),
-      invalidatesTags: ["user", "profile"],
     }),
     updateApprovalStatus: builder.mutation({
       query: ({ authId, status }) => ({
@@ -86,23 +71,16 @@ const authApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["user", "profile"],
     }),
-    blockUser: builder.mutation({
-      query: (id) => ({
-        url: `/auth/block/${id}`,
-        method: "PATCH",
-      }),
-      invalidatesTags: ["user", "profile"],
-    }),
     changeUserStatus: builder.mutation({
       query: (email) => ({
-        url: `/auth/change-user-status/${email}`,
+        url: `/auth/change-user-status/${encodeURIComponent(email)}`,
         method: "PATCH",
       }),
       invalidatesTags: ["user", "profile"],
     }),
     giveFreeTrial: builder.mutation({
       query: (email) => ({
-        url: `/auth/give-free-trial/${email}`,
+        url: `/auth/give-free-trial/${encodeURIComponent(email)}`,
         method: "POST",
       }),
       invalidatesTags: ["user", "profile"],
@@ -117,10 +95,7 @@ export const {
   useSetForgottenPasswordMutation,
   useChangePasswordMutation,
   useGetAllUsersQuery,
-  useGetSingleUserQuery,
   useGetSingleUserByAuthIdQuery,
-  useBlockUserMutation,
-  useApproveUserMutation,
   useUpdateApprovalStatusMutation,
   useChangeUserStatusMutation,
   useGiveFreeTrialMutation,

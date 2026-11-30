@@ -22,7 +22,10 @@ const AddBannerModal = ({ open, setOpen }: TPropsType) => {
       form.resetFields();
       setOpen(false);
     } catch (error) {
-      message.error("Failed to create banner");
+      message.error(
+        (error as { data?: { message?: string } })?.data?.message ||
+          "Failed to create banner",
+      );
     }
   };
 
@@ -31,7 +34,10 @@ const AddBannerModal = ({ open, setOpen }: TPropsType) => {
       open={open}
       footer={null}
       centered={true}
-      onCancel={() => setOpen(false)}
+      onCancel={() => {
+        form.resetFields();
+        setOpen(false);
+      }}
       style={{
         minWidth: "max-content",
         position: "relative",
@@ -48,7 +54,14 @@ const AddBannerModal = ({ open, setOpen }: TPropsType) => {
             <Form.Item
               label="Banner Image"
               name="image"
-              rules={[{ required: true, message: "Please upload an image!" }]}
+              rules={[
+                {
+                  validator: (_, value) =>
+                    value?.fileList?.length
+                      ? Promise.resolve()
+                      : Promise.reject(new Error("Please upload an image!")),
+                },
+              ]}
               style={{
                 textAlign: "center",
                 border: "2px dashed #232323",

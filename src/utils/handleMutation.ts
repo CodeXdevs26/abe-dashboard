@@ -16,6 +16,9 @@ const handleMutation = async (
         onSuccess(res);
       }
     } else {
+      toast.error(res?.message || "Something went wrong!", {
+        id: loadingToast,
+      });
       if (typeof onFailure === "function") {
         onFailure(res);
       }
