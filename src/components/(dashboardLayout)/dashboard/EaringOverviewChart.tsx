@@ -15,6 +15,7 @@ import Spinner from "@/components/spinner/spinner";
 
 const EaringOverviewChart = () => {
   const currentYear = new Date().getFullYear();
+  const yearOptions = Array.from({ length: 5 }, (_, i) => currentYear - i);
   const [selectedYear, setSelectedYear] = useState<string>(
     currentYear.toString(),
   );
@@ -24,7 +25,7 @@ const EaringOverviewChart = () => {
 
   if (isLoading) {
     return (
-      <div className="bg-primary-green rounded-lg p-8 xl:w-1/2 min-h-[500px] flex items-center justify-center">
+      <div className="bg-primary-green rounded-lg p-8 w-full xl:w-1/2 min-h-[500px] flex items-center justify-center">
         <Spinner size={120} white />
       </div>
     );
@@ -51,25 +52,20 @@ const EaringOverviewChart = () => {
   };
 
   return (
-    <div className="bg-primary-green rounded-lg p-8 xl:w-1/2 min-h-[500px]">
+    <div className="bg-primary-green rounded-lg p-4 md:p-8 w-full xl:w-1/2 min-h-[500px]">
       <>
-        <div className="text-parimaryWhite flex justify-between items-center mb-10">
+        <div className="text-primary-white flex flex-wrap gap-3 justify-between items-center mb-10">
           <h1 className="text-xl">Earning Overview</h1>
           <div className="flex items-center gap-5">
             <h1 className="">
-              Monthly Growth:{" "}
+              Jan to Dec growth:{" "}
               <span className="ml-2 font-medium">{growth}%</span>
             </h1>
             <Select
               value={selectedYear}
               style={{ width: 120 }}
               onChange={handleChange}
-              options={[
-                { value: "2024", label: "2024" },
-                { value: "2025", label: "2025" },
-                { value: "2026", label: "2026" },
-                { value: "2027", label: "2027" },
-              ]}
+              options={yearOptions.map((y) => ({ value: String(y), label: String(y) }))}
             />
           </div>
         </div>
@@ -97,7 +93,15 @@ const EaringOverviewChart = () => {
               tickLine={false}
               axisLine={false}
             />
-            <YAxis axisLine={false} tickLine={false} tickMargin={20} />
+            <YAxis
+              axisLine={false}
+              tickLine={false}
+              tickMargin={12}
+              width={72}
+              tickFormatter={(value: number) =>
+                value >= 1000 ? `${Math.round(value / 100) / 10}k` : `${value}`
+              }
+            />
             <Tooltip
               formatter={(value) => [`Earning: $${value}`]}
               itemStyle={{ color: "#000" }}

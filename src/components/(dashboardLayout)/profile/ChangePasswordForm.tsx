@@ -1,9 +1,8 @@
 "use client";
 import { useChangePasswordMutation } from "@/redux/api/authApi";
-import { setUser } from "@/redux/features/authSlice";
+import { logOut } from "@/redux/features/authSlice";
 import { useAppDispatch } from "@/redux/hooks/hooks";
-import { TJwtPayload, TResponse } from "@/types/type";
-import getUserByToken from "@/utils/getUserByToken";
+import { toast } from "sonner";
 import handleMutation from "@/utils/handleMutation";
 import { ConfigProvider } from "antd";
 import { Form, Input, Button } from "antd";
@@ -12,18 +11,16 @@ const ChangePasswordForm = () => {
   const [updatePassword, { isLoading }] = useChangePasswordMutation();
   const dispatch = useAppDispatch();
 
-  // on login success
-  const onLoginSuccess = (
-    res: TResponse<{ accessToken: string; refreshToken: string }>
-  ) => {
-    const accessToken = res.data?.accessToken;
-    const user = getUserByToken(accessToken!) as TJwtPayload;
-
-    if (res.success) dispatch(setUser({ token: accessToken, user }));
+  const onPasswordChanged = () => {
+    dispatch(logOut());
+    toast.success("Password changed. Please login again.");
+    window.location.href = "/login";
   };
 
-  // @ts-expect-error: Ignoring TypeScript error due to inferred 'any' type for 'values' which is handled in the form submit logic
-  const onFinishChangePassword = (values) => {
+  const onFinishChangePassword = (values: {
+    currentPassword: string;
+    newPassword: string;
+  }) => {
     const data = {
       oldPassword: values.currentPassword,
       newPassword: values.newPassword,
@@ -32,7 +29,7 @@ const ChangePasswordForm = () => {
       data,
       updatePassword,
       "Updating Password...",
-      onLoginSuccess
+      onPasswordChanged
     );
   };
 
@@ -75,7 +72,10 @@ const ChangePasswordForm = () => {
         <Form.Item
           label="New Password"
           name="newPassword"
-          rules={[{ required: true, message: "Please enter a new password!" }]}
+          rules={[
+            { required: true, message: "Please enter a new password!" },
+            { min: 6, message: "Password must be at least 6 characters" },
+          ]}
         >
           <Input.Password size="large" placeholder="New Password" />
         </Form.Item>
