@@ -1,6 +1,6 @@
 "use client";
 import type { FormProps } from "antd";
-import { Checkbox, Form, Input, Flex, ConfigProvider } from "antd";
+import { Form, Input, Flex, ConfigProvider } from "antd";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import styles from "./styles.module.css";
@@ -9,13 +9,11 @@ import getUserByToken from "@/utils/getUserByToken";
 import { TJwtPayload, TResponse } from "@/types/type";
 import { useAppDispatch } from "@/redux/hooks/hooks";
 import { setUser } from "@/redux/features/authSlice";
-import handleMutation from "@/utils/handleMutation";
 import { toast } from "sonner";
 
 type FieldType = {
   email?: string;
   password?: string;
-  remember?: string;
 };
 
 const LoginForm = () => {
@@ -25,29 +23,45 @@ const LoginForm = () => {
   const router = useRouter();
   const [login, { isLoading }] = useSignInMutation();
   const dispatch = useAppDispatch();
-  // on login success
-  const onLoginSuccess = (
-    res: TResponse<{ accessToken: string; refreshToken: string }>,
-  ) => {
-    const accessToken = res.data?.accessToken;
-    const user = getUserByToken(accessToken!) as TJwtPayload;
+  const onFinish: FormProps<FieldType>["onFinish"] = async (values) => {
+    const loadingToast = toast.loading("Logging in...");
+    try {
+      const res: TResponse<{ accessToken: string; refreshToken: string }> =
+        await login(values).unwrap();
+      const accessToken = res.data?.accessToken;
+      const user = accessToken
+        ? (getUserByToken(accessToken) as TJwtPayload | null)
+        : null;
 
-    if (user.role !== "admin") {
-      return toast.warning("Only admin can login to the dashboard!");
+      if (!user || user.role !== "admin") {
+        toast.warning("Only admin can login to the dashboard!", {
+          id: loadingToast,
+        });
+        return;
+      }
+
+      dispatch(
+        setUser({
+          token: accessToken,
+          user,
+          refreshToken: res.data?.refreshToken,
+        }),
+      );
+      toast.success(res.message || "Logged in successfully!", {
+        id: loadingToast,
+      });
+      // Only allow same-origin relative paths to prevent open redirects
+      const isSafeRedirect =
+        !!redirectUrl &&
+        redirectUrl.startsWith("/") &&
+        !redirectUrl.startsWith("//") &&
+        !redirectUrl.startsWith("/\\");
+      router.push(isSafeRedirect ? redirectUrl! : "/dashboard");
+    } catch (error) {
+      toast.error((error as { data?: { message?: string } })?.data?.message || "Something went wrong!", {
+        id: loadingToast,
+      });
     }
-    dispatch(setUser({ token: accessToken, user }));
-    // Only allow same-origin relative paths to prevent open redirects
-    // (e.g. ?redirect=https://evil.com, //evil.com, /\evil.com, javascript:...)
-    const isSafeRedirect =
-      !!redirectUrl &&
-      redirectUrl.startsWith("/") &&
-      !redirectUrl.startsWith("//") &&
-      !redirectUrl.startsWith("/\\");
-    router.push(isSafeRedirect ? redirectUrl! : "/dashboard");
-  };
-
-  const onFinish: FormProps<FieldType>["onFinish"] = (values) => {
-    handleMutation(values, login, "Logging in...", onLoginSuccess);
   };
 
   return (
@@ -62,12 +76,6 @@ const LoginForm = () => {
     >
       <Form
         name="basic"
-        initialValues={
-          // Never ship default credentials in production bundles
-          process.env.NODE_ENV === "development"
-            ? { remember: false, email: "admin@gmail.com", password: "admin" }
-            : { remember: false }
-        }
         onFinish={onFinish}
         autoComplete="off"
         layout="vertical"
@@ -95,13 +103,8 @@ const LoginForm = () => {
           <Input.Password size="large" placeholder="*******" />
         </Form.Item>
 
-        <Form.Item<FieldType>
-          name="remember"
-          valuePropName="checked"
-          style={{ color: "#F8FAFC" }}
-        >
-          <Flex justify="space-between" align="center">
-            <Checkbox style={{ color: "#F8FAFC" }}>Remember me</Checkbox>
+        <Form.Item style={{ color: "#F8FAFC" }}>
+          <Flex justify="flex-end" align="center">
             <Link href={"/forgetPassword"} style={{ textDecoration: "" }}>
               <p className="text-[#8ABA51]">Forgot Password?</p>
             </Link>

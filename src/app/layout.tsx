@@ -8,10 +8,10 @@ import NextJsTopLoader from "@/components/nextTopLoader";
 
 export const metadata: Metadata = {
   title: {
-    default: "Admin Dashboard | Discount Me ",
-    template: "%s | Chez tati",
+    default: "Discount Me Admin",
+    template: "%s | Discount Me Admin",
   },
-  description: "This is  official Admin Dashboard website of Discount Me ",
+  description: "Official admin dashboard of Discount Me",
 };
 
 export default function RootLayout({

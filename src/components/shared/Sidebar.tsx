@@ -3,15 +3,15 @@ import { Menu, MenuProps } from "antd";
 import Sider from "antd/es/layout/Sider";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AiOutlineBarChart } from "react-icons/ai";
 import { CiBadgeDollar, CiLogout } from "react-icons/ci";
 import { PiUsersThreeThin } from "react-icons/pi";
 import { TbSettingsCheck } from "react-icons/tb";
 import { HiOutlineCircleStack } from "react-icons/hi2";
 import { SlBookOpen } from "react-icons/sl";
-import logoImage from "@/assets//image/logo.png";
-import { useEffect, useState } from "react";
-import MenuItem from "antd/es/menu/MenuItem";
+import logoImage from "@/assets/image/logo.png";
+import { useState } from "react";
 import { MdOutlineAddchart } from "react-icons/md";
 import { MdOutlinePolicy } from "react-icons/md";
 import { MdOutlineCategory } from "react-icons/md";
@@ -27,23 +27,29 @@ type TSidebarType = {
   setCollapsed: React.Dispatch<React.SetStateAction<boolean>>;
 };
 
+const settingsKeys = ["aboutUs", "privacy-policy", "terms"];
+
 const Sidebar = ({ collapsed, setCollapsed }: TSidebarType) => {
-  const [current, setCurrent] = useState("dashboard");
-  const onClick: MenuProps["onClick"] = (e) => {
-    setCurrent(e.key);
-    localStorage.setItem("activeNav", e.key);
-  };
+  const pathname = usePathname();
+  const [broken, setBroken] = useState(false);
+  const segments = pathname.split("/").filter(Boolean);
+  const current = segments[1] || "dashboard";
+
+  const [manualOpenKeys, setManualOpenKeys] = useState<string[] | null>(null);
+  const openKeys =
+    manualOpenKeys ?? (settingsKeys.includes(current) ? ["settings"] : []);
 
   const dispatch = useAppDispatch();
-  useEffect(() => {
-    const activeKey = localStorage.getItem("activeNav");
-    setCurrent(activeKey as string);
-  }, [current, setCurrent]);
 
   const handleLogout = () => {
     dispatch(logOut());
     toast.success("Successfully Logout");
-    window.location.reload();
+    window.location.href = "/login";
+  };
+
+  const onClick: MenuProps["onClick"] = (e) => {
+    if (e.key === "logout") return handleLogout();
+    if (broken) setCollapsed(true);
   };
 
   const adminNavLink: MenuItem[] = [
@@ -57,21 +63,11 @@ const Sidebar = ({ collapsed, setCollapsed }: TSidebarType) => {
       icon: <PiUsersThreeThin strokeWidth={1} size={24} />,
       label: <Link href="/dashboard/user-management">Accounts Details</Link>,
     },
-    // {
-    //   key: "user-requests",
-    //   icon: <NotepadText strokeWidth={1} size={24} />,
-    //   label: <Link href="/dashboard/user-requests">User Request</Link>,
-    // },
     {
       key: "earnings",
       icon: <CiBadgeDollar strokeWidth={1} size={24} />,
       label: <Link href="/dashboard/earnings">Earnings</Link>,
     },
-    // {
-    //   key: "coupon-details",
-    //   icon: <Component size={24} />,
-    //   label: <Link href="/dashboard/coupon">Coupon Details</Link>,
-    // },
     {
       key: "add-banner",
       icon: <MdOutlineAddchart size={24} />,
@@ -91,7 +87,6 @@ const Sidebar = ({ collapsed, setCollapsed }: TSidebarType) => {
         </Link>
       ),
     },
-
     {
       key: "settings",
       icon: <TbSettingsCheck size={24} />,
@@ -103,7 +98,7 @@ const Sidebar = ({ collapsed, setCollapsed }: TSidebarType) => {
           label: <Link href="/dashboard/aboutUs">About Us</Link>,
         },
         {
-          key: "privacyPolicy",
+          key: "privacy-policy",
           icon: <MdOutlinePolicy size={24} />,
           label: <Link href="/dashboard/privacy-policy">Privacy Policy</Link>,
         },
@@ -117,31 +112,53 @@ const Sidebar = ({ collapsed, setCollapsed }: TSidebarType) => {
     {
       key: "logout",
       icon: <CiLogout strokeWidth={0.8} size={24} />,
-      label: <button onClick={handleLogout}>Logout</button>,
+      label: "Logout",
     },
   ];
 
   return (
-    <Sider
-      trigger={null}
-      collapsible
-      collapsed={collapsed}
-      onCollapse={(value) => setCollapsed(!value)}
-      className={`px-4 overflow-hidden ${!collapsed ? "min-w-[250px]" : ""}`}
-    >
-      <div>
-        <div className=" flex justify-center pb-8 pt-6">
-          <Image src={logoImage} alt="logoImage"></Image>
-        </div>
-        <Menu
-          onClick={onClick}
-          defaultOpenKeys={["dashboard"]}
-          selectedKeys={[current]}
-          mode="inline"
-          items={adminNavLink}
+    <>
+      {broken && !collapsed && (
+        <div
+          className="fixed inset-0 z-[99] bg-black/50"
+          onClick={() => setCollapsed(true)}
         />
-      </div>
-    </Sider>
+      )}
+      <Sider
+        trigger={null}
+        collapsible
+        breakpoint="lg"
+        collapsedWidth={broken ? 0 : 80}
+        width={250}
+        collapsed={collapsed}
+        onBreakpoint={(isBroken) => {
+          setBroken(isBroken);
+          setCollapsed(isBroken);
+        }}
+        className="overflow-y-auto"
+        style={{
+          position: broken ? "fixed" : "sticky",
+          top: 0,
+          left: 0,
+          height: "100dvh",
+          zIndex: 100,
+        }}
+      >
+        <div className="px-4">
+          <div className="flex justify-center pb-8 pt-6">
+            <Image src={logoImage} alt="logoImage" priority></Image>
+          </div>
+          <Menu
+            onClick={onClick}
+            selectedKeys={[current]}
+            openKeys={openKeys}
+            onOpenChange={setManualOpenKeys}
+            mode="inline"
+            items={adminNavLink}
+          />
+        </div>
+      </Sider>
+    </>
   );
 };
 
