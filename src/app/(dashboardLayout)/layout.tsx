@@ -12,9 +12,9 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => {
   return (
     <Layout style={{ minHeight: "100dvh" }} hasSider>
       <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
-      <Layout>
+      <Layout className="min-w-0">
         <Navbar collapsed={collapsed} setCollapsed={setCollapsed}></Navbar>
-        <Content className=" rounded-tl-lg p-6 h-[90vh] overflow-auto bg-primary-black">
+        <Content className="min-w-0 flex-1 rounded-tl-lg p-4 md:p-6 bg-primary-black">
           {children}
         </Content>
       </Layout>

@@ -33,7 +33,6 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    "src/app/(dashboardLayout)/quote-management/[id]/deliveryQuoteProduct",
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [

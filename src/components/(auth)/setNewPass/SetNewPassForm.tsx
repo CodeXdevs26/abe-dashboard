@@ -4,6 +4,7 @@ import handleMutation from "@/utils/handleMutation";
 import type { FormProps } from "antd";
 import { Button, ConfigProvider, Form, Input } from "antd";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
 import { toast } from "sonner";
 
 type FieldType = {
@@ -19,6 +20,10 @@ const SetNewPassForm = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get("email");
+
+  useEffect(() => {
+    if (!email) router.replace("/forgetPassword");
+  }, [email, router]);
 
   const [setNewPass, { isLoading }] = useSetForgottenPasswordMutation();
 
@@ -58,7 +63,7 @@ const SetNewPassForm = () => {
         <Form.Item<FieldType>
           label="New Password"
           name="newPass"
-          rules={[{ required: true, message: "Please input your email!" }]}
+          rules={[{ required: true, message: "Please input a new password!" }]}
         >
           <Input.Password size="large" placeholder="*******" />
         </Form.Item>
@@ -66,7 +71,7 @@ const SetNewPassForm = () => {
         <Form.Item<FieldType>
           name="confirmPass"
           label="Confirm Password"
-          rules={[{ required: true, message: "Please input your password!" }]}
+          rules={[{ required: true, message: "Please confirm your password!" }]}
         >
           <Input.Password size="large" placeholder="*******" />
         </Form.Item>

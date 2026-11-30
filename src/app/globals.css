@@ -9,7 +9,7 @@
 
 body {
   color: var(--foreground);
-  background: "#F8FAFC";
+  background: #232323;
 }
 
 @layer utilities {
@@ -63,6 +63,11 @@ body {
 }
 
 /* pagination related styles */
+/* totals and ellipsis sit on the dark page background */
+.ant-pagination-total-text,
+.ant-pagination-item-ellipsis {
+  color: #f8fafc !important;
+}
 .ant-pagination-item {
   background-color: #000 !important;
 }

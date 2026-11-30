@@ -4,7 +4,7 @@ import { IoIosSearch } from "react-icons/io";
 import { IoEyeOutline } from "react-icons/io5";
 import { UserX, Gift } from "lucide-react";
 import UserModal from "./UserModal";
-import { ChangeEvent, useEffect, useState } from "react";
+import { ChangeEvent, useState } from "react";
 import {
   ArrowDownWideNarrowIcon,
   BadgeCheck,
@@ -20,6 +20,7 @@ import {
 import useDebounced from "@/hooks/useDebounced";
 import { format } from "date-fns";
 import handleMutation from "@/utils/handleMutation";
+import { toast } from "sonner";
 
 type TDataType = {
   key: number;
@@ -31,7 +32,6 @@ type TDataType = {
   role: string;
   location: string;
   contact: string;
-  isCbtHolder: boolean;
   is_blocked: boolean;
   is_approved: boolean;
 };
@@ -42,13 +42,14 @@ const UserManagementContainer = () => {
   const [searchText, setSearchText] = useState("");
   const debouncedSearchText = useDebounced(searchText);
   const [currentPage, setCurrentPage] = useState(1);
+  const [roleFilter, setRoleFilter] = useState<string | undefined>();
   const [changeUserStatus] = useChangeUserStatusMutation();
   const [giveFreeTrial] = useGiveFreeTrialMutation();
   const [updateApprovalStatus] = useUpdateApprovalStatusMutation();
 
-  const confirm = (id: string, is_blocked: boolean) => {
+  const confirm = (email: string, is_blocked: boolean) => {
     handleMutation(
-      id,
+      email,
       changeUserStatus,
       `User is being ${is_blocked ? "unblocked" : "blocked"}...`,
     );
@@ -74,40 +75,23 @@ const UserManagementContainer = () => {
     searchTerm: debouncedSearchText,
     limit,
     page: currentPage,
+    ...(roleFilter ? { role: roleFilter } : {}),
     fields:
-      "name image email location contact isCbtHolder is_blocked is_approved role createdAt auth_id",
-    populatedFields: "",
+      "name image email location contact is_blocked is_approved role createdAt auth_id",
   });
   const total = userData?.data?.meta?.total;
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [debouncedSearchText]);
-
-  useEffect(() => {
-    if (isLoading || typeof total !== "number") {
-      return;
-    }
-
-    const totalPages = Math.max(1, Math.ceil(total / limit));
-
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, isLoading, limit, total]);
-
   const users = (userData?.data?.data || []).map(
-    (item: { _id: string; auth_id?: string; name: string; email: string; createdAt: string; role: string; location: string; contact: string; isCbtHolder: boolean; is_blocked: boolean; is_approved: boolean }, index: number) => ({
+    (item: { _id: string; auth_id?: string; name: string; email: string; createdAt: string; role: string; location: string; contact: string; is_blocked: boolean; is_approved: boolean }, index: number) => ({
       key: index,
       id: item._id,
-      authId: item.auth_id || item._id,
+      authId: item.auth_id || "",
       name: item.name || "N/A",
       email: item.email || "N/A",
       date: item.createdAt,
       role: item.role || "user",
       location: item.location || "N/A",
       contact: item.contact || "N/A",
-      isCbtHolder: item.isCbtHolder || false,
       is_blocked: item.is_blocked || false,
       is_approved: item.is_approved || false,
     }),
@@ -117,7 +101,8 @@ const UserManagementContainer = () => {
     {
       title: "#",
       dataIndex: "key",
-      render: (value) => `#${(currentPage - 1) * limit + value + 1}`,
+      render: (_value, _record, index) =>
+        `#${(currentPage - 1) * limit + index + 1}`,
       width: 60,
     },
     {
@@ -149,6 +134,8 @@ const UserManagementContainer = () => {
     {
       title: "Account Type",
       dataIndex: "role",
+      filterMultiple: false,
+      filteredValue: roleFilter ? [roleFilter] : null,
       filters: [
         { text: "User", value: "user" },
         { text: "Vendor", value: "vendor" },
@@ -160,16 +147,6 @@ const UserManagementContainer = () => {
           color="#fff"
           className="flex justify-start items-start"
         />
-      ),
-      onFilter: (value, record) => record.role.indexOf(value as string) === 0,
-    },
-    {
-      title: "CBT",
-      dataIndex: "isCbtHolder",
-      render: (value) => (
-        <p className={value ? "text-green-500" : "text-red-500"}>
-          {value ? "Yes" : "No"}
-        </p>
       ),
     },
     {
@@ -211,34 +188,46 @@ const UserManagementContainer = () => {
         };
         return (
           <div className="ml-4 flex gap-x-3">
-            <IoEyeOutline
-              className="cursor-pointer hover:text-blue-400"
-              size={20}
-              onClick={() => handleModalOpen(record.authId)}
-            />
+            <button
+              type="button"
+              aria-label="View account details"
+              className="flex items-center"
+              onClick={() =>
+                record.authId
+                  ? handleModalOpen(record.authId)
+                  : toast.error("Account details are not available")
+              }
+            >
+              <IoEyeOutline
+                className="cursor-pointer hover:text-blue-400"
+                size={20}
+              />
+            </button>
             <Tooltip title={`${record.is_blocked ? "Unblock" : "Block"} user`}>
               <Popconfirm
                 title={`${record.is_blocked ? "Unblock the User" : "Block the User"}`}
                 description={`Are you sure to ${
                   record.is_blocked ? "unblock" : "block"
                 } this user?`}
-                onConfirm={() => confirm(record.id, record.is_blocked)}
+                onConfirm={() => confirm(record.email, record.is_blocked)}
                 okText="Yes"
                 cancelText="No"
               >
-                {record.is_blocked ? (
-                  <UserRoundCheck
-                    className="cursor-pointer hover:text-green-400"
-                    size={20}
-                    color="green"
-                  />
-                ) : (
-                  <UserX
-                    className="cursor-pointer hover:text-red-400"
-                    size={20}
-                    color="red"
-                  />
-                )}
+                <button type="button" aria-label={record.is_blocked ? "Unblock user" : "Block user"} className="flex items-center">
+                  {record.is_blocked ? (
+                    <UserRoundCheck
+                      className="cursor-pointer hover:text-green-400"
+                      size={20}
+                      color="green"
+                    />
+                  ) : (
+                    <UserX
+                      className="cursor-pointer hover:text-red-400"
+                      size={20}
+                      color="red"
+                    />
+                  )}
+                </button>
               </Popconfirm>
             </Tooltip>
             <Tooltip title="Approve user">
@@ -250,15 +239,17 @@ const UserManagementContainer = () => {
                 }
                 okText="Yes"
                 cancelText="No"
-                disabled={record.is_approved}
+                disabled={record.is_approved || record.is_blocked || !record.authId}
               >
-                <BadgeCheck
-                  className={`size-5 ${
-                    record.is_approved
-                      ? "cursor-not-allowed text-green-300"
-                      : "cursor-pointer text-green-600 hover:text-green-400"
-                  }`}
-                />
+                <button type="button" aria-label="Approve user" className="flex items-center">
+                  <BadgeCheck
+                    className={`size-5 ${
+                      record.is_approved || record.is_blocked || !record.authId
+                        ? "cursor-not-allowed text-green-300"
+                        : "cursor-pointer text-green-600 hover:text-green-400"
+                    }`}
+                  />
+                </button>
               </Popconfirm>
             </Tooltip>
             <Tooltip title="Reject user">
@@ -270,18 +261,27 @@ const UserManagementContainer = () => {
                 }
                 okText="Yes"
                 cancelText="No"
+                disabled={record.is_blocked || !record.authId}
               >
-                <CircleX className="size-5 cursor-pointer text-orange-500 hover:text-orange-400" />
+                <button type="button" aria-label="Reject user" className="flex items-center">
+                  <CircleX className="size-5 cursor-pointer text-orange-500 hover:text-orange-400" />
+                </button>
               </Popconfirm>
             </Tooltip>
             {showFreeTrial && (
               <Tooltip title="Give free trial">
-                <Gift
-                  className="cursor-pointer hover:text-purple-400"
-                  size={20}
-                  color="purple"
+                <button
+                  type="button"
+                  aria-label="Give free trial"
+                  className="flex items-center"
                   onClick={handleGiveFreeTrial}
-                />
+                >
+                  <Gift
+                    className="cursor-pointer hover:text-purple-400"
+                    size={20}
+                    color="purple"
+                  />
+                </button>
               </Tooltip>
             )}
           </div>
@@ -290,8 +290,11 @@ const UserManagementContainer = () => {
     },
   ];
 
-  const onChange: TableProps<TDataType>["onChange"] = (pagination) => {
-    setCurrentPage(pagination.current || 1);
+  const onChange: TableProps<TDataType>["onChange"] = (pagination, filters) => {
+    const role = filters.role?.[0];
+    const nextRole = role ? String(role) : undefined;
+    setRoleFilter(nextRole);
+    setCurrentPage(nextRole !== roleFilter ? 1 : pagination.current || 1);
   };
 
   const handleModalOpen = (authId: string) => {
@@ -299,12 +302,14 @@ const UserManagementContainer = () => {
     setSelectedAuthId(authId);
   };
 
-  const onSearchChange = (e: ChangeEvent<HTMLInputElement>) =>
+  const onSearchChange = (e: ChangeEvent<HTMLInputElement>) => {
     setSearchText(e.target.value);
+    setCurrentPage(1);
+  };
 
   if (isError) {
     return (
-      <div className="flex flex-col lg:flex-row gap-y-2 items-center justify-between py-4 min-h-[500px] justify-center text-red-500">
+      <div className="flex min-h-[500px] items-center justify-center py-4 text-red-500">
         <p>Error loading users. Please try again later.</p>
       </div>
     );

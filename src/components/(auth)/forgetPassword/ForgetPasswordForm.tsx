@@ -18,7 +18,7 @@ const ForgetPasswordForm = () => {
   const route = useRouter();
 
   const onSuccess = (res: any) => {
-    if (res.success) route.push(`/verifyEmail?email=${res?.data?.email}&redirect=/setNewPass`);
+    if (res.success) route.push(`/verifyEmail?email=${encodeURIComponent(res?.data?.email)}`);
   };
 
   //handle password change

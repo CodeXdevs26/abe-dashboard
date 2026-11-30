@@ -24,15 +24,12 @@ const TermsEditor = () => {
   }, [settingsData]);
 
   const handleSave = async () => {
+    if (!value || value === "<p><br></p>") {
+      message.error("Content cannot be empty");
+      return;
+    }
     try {
-      await updateSettings({
-        terms_conditions: value,
-        privacy_policy: settingsData?.data?.[0]?.privacy_policy || "",
-        about_us: settingsData?.data?.[0]?.about_us || "",
-        broker_monthly_subscription_fee: settingsData?.data?.[0]?.broker_monthly_subscription_fee || 49,
-        rider_monthly_subscription_fee: settingsData?.data?.[0]?.rider_monthly_subscription_fee || 49,
-        vendor_monthly_subscription_fee: settingsData?.data?.[0]?.vendor_monthly_subscription_fee || 49,
-      }).unwrap();
+      await updateSettings({ terms_conditions: value }).unwrap();
       message.success("Terms saved successfully!");
     } catch (error) {
       message.error("Failed to save terms");

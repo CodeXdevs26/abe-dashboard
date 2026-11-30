@@ -5,6 +5,7 @@ import handleMutation from "@/utils/handleMutation";
 import type { FormProps } from "antd";
 import { Button, ConfigProvider, Form, Input } from "antd";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
 
 type FieldType = {
   otp?: string;
@@ -21,9 +22,12 @@ const VerifyEmailForm = () => {
   const searchParams = useSearchParams();
   const email = searchParams.get("email");
 
+  useEffect(() => {
+    if (!email) router.replace("/forgetPassword");
+  }, [email, router]);
+
   const onSuccess = (res: any) => {
-        console.log('res', res);
-    if (res.success) router.push(`/setNewPass?email=${res?.data?.email}`);
+    if (res.success) router.push(`/setNewPass?email=${encodeURIComponent(res?.data?.email)}`);
   };
 
   const onFinish: FormProps<FieldType>["onFinish"] = async (values) => {
