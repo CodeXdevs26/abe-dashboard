@@ -1,64 +1,33 @@
 "use client";
 import { Table, TableProps } from "antd";
 import { format } from "date-fns";
-import { ArrowDownWideNarrowIcon } from "lucide-react";
+import { useGetAllUsersQuery } from "@/redux/api/authApi";
 
 type TDataType = {
-  key: number;
-  name: string;
+  _id: string;
+  name?: string;
   email: string;
-  date: string;
+  createdAt?: string;
   role: string;
 };
 
-const users: TDataType[] = [
-  {
-    key: 1,
-    name: "Ava Johnson",
-    email: "ava.johnson@example.com",
-    date: "2026-04-12T00:00:00.000Z",
-    role: "user",
-  },
-  {
-    key: 2,
-    name: "Noah Smith",
-    email: "noah.smith@example.com",
-    date: "2026-04-14T00:00:00.000Z",
-    role: "vendor",
-  },
-  {
-    key: 3,
-    name: "Emma Brown",
-    email: "emma.brown@example.com",
-    date: "2026-04-17T00:00:00.000Z",
-    role: "rider",
-  },
-  {
-    key: 4,
-    name: "Liam Davis",
-    email: "liam.davis@example.com",
-    date: "2026-04-20T00:00:00.000Z",
-    role: "broker",
-  },
-  {
-    key: 5,
-    name: "Sophia Wilson",
-    email: "sophia.wilson@example.com",
-    date: "2026-04-22T00:00:00.000Z",
-    role: "user",
-  },
-];
-
 const RecentUser = () => {
+  const { data, isLoading, isError } = useGetAllUsersQuery({
+    limit: 5,
+    page: 1,
+    fields: "name email role createdAt",
+  });
+  const users: TDataType[] = data?.data?.data || [];
+
   const columns: TableProps<TDataType>["columns"] = [
     {
       title: "Serial",
-      dataIndex: "key",
-      render: (value) => `#${value}`,
+      render: (_value, _record, index) => `#${index + 1}`,
     },
     {
       title: "Name",
       dataIndex: "name",
+      render: (value) => value || "N/A",
     },
     {
       title: "Email",
@@ -66,52 +35,39 @@ const RecentUser = () => {
     },
     {
       title: "Date",
-      render: ({ date }) => <p>{format(date, "dd MMM, yyyy")}</p>,
+      dataIndex: "createdAt",
+      render: (value) => (
+        <p>{value ? format(new Date(value), "dd MMM, yyyy") : "N/A"}</p>
+      ),
     },
     {
       title: "Account Type",
       dataIndex: "role",
-
-      filters: [
-        {
-          text: "User",
-          value: "user",
-        },
-        {
-          text: "Vendor",
-          value: "vendor",
-        },
-        {
-          text: "Rider",
-          value: "rider",
-        },
-        {
-          text: "Broker",
-          value: "broker",
-        },
-      ],
-      filterIcon: () => (
-        <ArrowDownWideNarrowIcon
-          color="#fff"
-          className="flex justify-start items-start"
-        />
-      ),
-      onFilter: (value, record) => record.role.indexOf(value as string) === 0,
+      render: (value) => <span className="capitalize">{value}</span>,
     },
   ];
 
   return (
-    <>
-      <div>
+    <div>
+      <h2 className="mb-3 text-xl font-bold text-primary-white">
+        Recent Users
+      </h2>
+      {isError ? (
+        <p className="py-8 text-center text-red-500">
+          Failed to load users. Please try again later.
+        </p>
+      ) : (
         <Table
           pagination={false}
-          style={{ overflowX: "auto" }}
+          loading={isLoading}
           columns={columns}
           dataSource={users}
+          rowKey="_id"
+          locale={{ emptyText: "No users found" }}
           scroll={{ x: "max-content" }}
         ></Table>
-      </div>
-    </>
+      )}
+    </div>
   );
 };
 

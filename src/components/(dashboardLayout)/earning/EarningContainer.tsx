@@ -18,7 +18,12 @@ const EarningContainer = () => {
     vendorEmail: string;
     _id: string;
   } | null>(null);
-  const { data, isLoading, isError } = useGetEarningsStatsQuery({});
+  const [currentPage, setCurrentPage] = useState(1);
+  const limit = 10;
+  const { data, isLoading, isFetching, isError } = useGetEarningsStatsQuery({
+    page: currentPage,
+    limit,
+  });
   const stats = data?.data;
 
   const earnings = stats?.tableData || [];
@@ -27,7 +32,8 @@ const EarningContainer = () => {
     {
       title: "Serial",
       dataIndex: "key",
-      render: (_: number, __: any, index: number) => `#${index + 1}`,
+      render: (_: number, __: any, index: number) =>
+        `#${(currentPage - 1) * limit + index + 1}`,
       width: 80,
     },
     {
@@ -90,7 +96,7 @@ const EarningContainer = () => {
 
   return (
     <div>
-      <div className="flex flex-col lg:flex-row gap-y-3 items-center py-4 gap-x-10">
+      <div className="flex flex-col lg:flex-row gap-y-3 lg:items-center py-4 gap-x-10">
         <h1 className="text-2xl font-bold text-primary-white">Earnings</h1>
         <>
           <div className="flex items-center gap-x-6 p-3 bg-primary-orange rounded-lg text-white">
@@ -116,11 +122,15 @@ const EarningContainer = () => {
       <Table
         columns={columns}
         dataSource={earnings}
-        rowKey="_id"
+        loading={isFetching}
+        rowKey={(record: any) => record._id ?? `${record.payerEmail}-${record.date}`}
         scroll={{ x: "max-content" }}
         pagination={{
-          pageSize: 10,
+          current: currentPage,
+          pageSize: limit,
           total: stats?.meta?.total || 0,
+          showSizeChanger: false,
+          onChange: (page: number) => setCurrentPage(page),
           showTotal: (total) => `Total ${total} records`,
           responsive: true,
         }}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import Image from "@/components/shared/SafeImage";
 import { Button, Popconfirm, Table, TableProps, Tooltip } from "antd";
 import { format } from "date-fns";
 import { CiCirclePlus } from "react-icons/ci";
@@ -116,6 +116,7 @@ const CategoriesContainer = () => {
           <Tooltip title="Edit category">
             <button
               type="button"
+              aria-label="Edit category"
               onClick={() => handleEditClick(record.original)}
               className="cursor-pointer text-primary-orange hover:text-[#ff9c5c]"
             >
@@ -132,6 +133,7 @@ const CategoriesContainer = () => {
             >
               <button
                 type="button"
+                aria-label="Delete category"
                 className="cursor-pointer text-red-500 hover:text-red-400"
                 disabled={isDeleting}
               >

@@ -3,7 +3,7 @@ import { Button, Popconfirm, message } from "antd";
 import { useState } from "react";
 import { CiCirclePlus } from "react-icons/ci";
 import AddBannerModal from "./AddBannerModal";
-import Image from "next/image";
+import Image from "@/components/shared/SafeImage";
 import { FaRegTrashAlt } from "react-icons/fa";
 import {
   useGetBannersQuery,
@@ -13,7 +13,7 @@ import Spinner from "@/components/spinner/spinner";
 
 const AddBannerContainer = () => {
   const [open, setOpen] = useState(false);
-  const { data, isLoading, isError, refetch } = useGetBannersQuery({});
+  const { data, isLoading, isError } = useGetBannersQuery({});
   const [deleteBanner] = useDeleteBannerMutation();
 
   const banners = data?.data || [];
@@ -22,7 +22,6 @@ const AddBannerContainer = () => {
     try {
       await deleteBanner(id).unwrap();
       message.success("Banner deleted successfully!");
-      refetch();
     } catch (error) {
       message.error("Failed to delete banner");
     }

@@ -1,7 +1,7 @@
 "use client";
 
 import { Modal } from "antd";
-import Image from "next/image";
+import Image from "@/components/shared/SafeImage";
 import { format } from "date-fns";
 import { useState } from "react";
 import { useGetSingleUserByAuthIdQuery } from "@/redux/api/authApi";
@@ -38,7 +38,6 @@ type SingleUserDetailResponse = {
     role_specific_data:
       | {
           document: string | null;
-          isCbtHolder: boolean;
           first_responder_type:
             | "police_officer"
             | "firefighter"
@@ -248,6 +247,7 @@ const UserModal = ({ open, setOpen, authId }: TPropsType) => {
                 <Image
                   className="object-cover"
                   src={user.image || userImg}
+            fallbackSrc={userImg}
                   alt={user.name || "user image"}
                   fill
                 />
