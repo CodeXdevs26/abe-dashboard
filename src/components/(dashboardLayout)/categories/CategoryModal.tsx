@@ -62,7 +62,7 @@ const CategoryModal = ({
 
   const onFinish = (values: CategoryFormValues) => {
     const formData = new FormData();
-    formData.append("name", values.name);
+    formData.append("name", values.name.trim());
 
     const selectedFile = values.image?.fileList?.[0]?.originFileObj;
     if (selectedFile) {
@@ -117,7 +117,13 @@ const CategoryModal = ({
         <Form.Item
           label="Category Name"
           name="name"
-          rules={[{ required: true, message: "Please enter a category name" }]}
+          rules={[
+            {
+              required: true,
+              whitespace: true,
+              message: "Please enter a category name",
+            },
+          ]}
         >
           <Input
             placeholder="Enter category name"

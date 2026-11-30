@@ -1,6 +1,8 @@
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
+import { createRequire } from 'module';
 
+const require = createRequire(import.meta.url);
 const eslintConfig = [
   ...nextCoreWebVitals,
   ...nextTypescript,
